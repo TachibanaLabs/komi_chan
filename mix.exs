@@ -33,7 +33,7 @@ defmodule KomiChan.MixProject do
 
   def cli do
     [
-      preferred_envs: [precommit: :test, coveralls: :test]
+      preferred_envs: [precommit: :test, coveralls: :test, ci: :test]
     ]
   end
 
@@ -46,6 +46,10 @@ defmodule KomiChan.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:ex_slop, "~> 0.4", only: [:dev, :test], runtime: false},
+      {:reach, "~> 2.0", only: [:dev, :test], runtime: false},
+      {:ex_dna, "~> 1.0", only: [:dev, :test], runtime: false},
+      {:vibe_kit, "~> 0.1"},
       {:phoenix, "~> 1.8.1"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},
@@ -106,6 +110,15 @@ defmodule KomiChan.MixProject do
         "credo",
         "sobelow --config",
         "test --cover"
+      ],
+      ci: [
+        "compile --warnings-as-errors",
+        "format --check-formatted",
+        "test",
+        "credo --strict",
+        "dialyzer",
+        "ex_dna --max-clones 0",
+        "reach.check --arch --smells"
       ]
     ]
   end

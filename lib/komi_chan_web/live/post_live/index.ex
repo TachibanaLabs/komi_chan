@@ -59,7 +59,7 @@ defmodule KomiChanWeb.PostLive.Index do
     {:noreply, stream_delete(socket, :posts, post)}
   end
 
-  defp list_posts() do
+  defp list_posts do
     Posts.list_posts()
   end
 end

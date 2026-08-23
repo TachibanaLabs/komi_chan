@@ -1,9 +1,9 @@
 defmodule KomiChanWeb.PostLive.Form do
   use KomiChanWeb, :live_view
 
-  alias KomiChan.Threads
   alias KomiChan.Posts
   alias KomiChan.Posts.Post
+  alias KomiChan.Threads
 
   @impl true
   def render(assigns) do

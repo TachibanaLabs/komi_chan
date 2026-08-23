@@ -58,7 +58,7 @@ defmodule KomiChanWeb.ThreadLive.Index do
     {:noreply, stream_delete(socket, :threads, thread)}
   end
 
-  defp list_threads() do
+  defp list_threads do
     Threads.list_threads()
   end
 end

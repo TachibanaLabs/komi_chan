@@ -57,7 +57,7 @@ defmodule KomiChanWeb.BoardLive.Index do
     {:noreply, stream_delete(socket, :boards, board)}
   end
 
-  defp list_boards() do
+  defp list_boards do
     Boards.list_boards()
   end
 end
