@@ -1,5 +1,5 @@
 defmodule KomiChanWeb.BoardLive.Form do
-  use KomiChanWeb, :live_view
+  use KomiChanWeb.FormLive
 
   alias KomiChan.Boards
   alias KomiChan.Boards.Board
@@ -23,17 +23,6 @@ defmodule KomiChanWeb.BoardLive.Form do
     </Layouts.app>
     """
   end
-
-  @impl true
-  def mount(params, _session, socket) do
-    {:ok,
-     socket
-     |> assign(:return_to, return_to(params["return_to"]))
-     |> apply_action(socket.assigns.live_action, params)}
-  end
-
-  defp return_to("show"), do: "show"
-  defp return_to(_), do: "index"
 
   defp apply_action(socket, :edit, %{"id" => id}) do
     board = Boards.get_board!(id)

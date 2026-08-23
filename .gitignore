@@ -37,3 +37,6 @@ npm-debug.log
 
 # Local environment variables
 .env
+
+# Dialyzer PLT files
+/priv/plts/

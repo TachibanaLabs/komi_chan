@@ -64,6 +64,15 @@ jobs:
           ${{ runner.os }}-mix-${{ env.cache-name }}-
           ${{ runner.os }}-mix-
 
+    - name: Cache dialyzer PLT
+      id: cache-plt
+      uses: actions/cache@v4
+      with:
+        path: priv/plts
+        key: ${{ runner.os }}-mix-plt-${{ matrix.otp }}-${{ matrix.elixir }}
+        restore-keys: |
+          ${{ runner.os }}-mix-plt-
+
     - name: Install dependencies
       run: mix deps.get
 
@@ -75,3 +84,18 @@ jobs:
 
     - name: Run tests
       run: mix test
+
+    - name: Static analysis
+      run: mix credo --strict
+
+    - name: Security scan
+      run: mix sobelow --config
+
+    - name: Code duplication check
+      run: mix ex_dna --max-clones 0
+
+    - name: Architecture and code smells
+      run: mix reach.check --arch --smells
+
+    - name: Type analysis
+      run: mix dialyzer

@@ -33,7 +33,7 @@ defmodule KomiChan.MixProject do
 
   def cli do
     [
-      preferred_envs: [precommit: :test, coveralls: :test, ci: :test]
+      preferred_envs: [precommit: :test, coveralls: :test]
     ]
   end
 
@@ -106,16 +106,10 @@ defmodule KomiChan.MixProject do
       precommit: [
         "compile --warnings-as-errors",
         "deps.unlock --unused",
-        "format",
-        "credo",
-        "sobelow --config",
-        "test --cover"
-      ],
-      ci: [
-        "compile --warnings-as-errors",
         "format --check-formatted",
-        "test",
         "credo --strict",
+        "sobelow --config",
+        "test --cover",
         "dialyzer",
         "ex_dna --max-clones 0",
         "reach.check --arch --smells"

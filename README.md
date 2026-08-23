@@ -39,7 +39,7 @@ Requires PostgreSQL running locally (config in `config/dev.exs`).
 ## QA
 
 ```bash
-mix precommit # compile --warnings-as-errors, credo, sobelow, tests with coverage
+mix precommit # compile, format, credo, sobelow, tests with coverage, dialyzer, clone/smell checks
 ```
 
 ## Production
