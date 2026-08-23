@@ -1,18 +1,49 @@
 # KomiChan
 
-To start your Phoenix server:
+A bulletin-board (imageboard-style) web application built with Phoenix. Boards contain threads, and threads contain posts.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+## Stack
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+- Elixir 1.18.4 / Erlang OTP 28.1
+- Phoenix 1.8, LiveView, Ecto
+- PostgreSQL
+- Tailwind CSS v4, esbuild
+- Deployed to Fly.io (single-region)
 
-Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+## Setup
 
-## Learn more
+```bash
+mix setup      # install dependencies, create/migrate database, seed data
+mix phx.server # start the dev server on http://localhost:4000
+```
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://hexdocs.pm/phoenix/overview.html
-* Docs: https://hexdocs.pm/phoenix
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+Requires PostgreSQL running locally (config in `config/dev.exs`).
+
+## Data model
+
+| Context | Schema | Description |
+|---------|--------|-------------|
+| Boards  | `Board`  | Top-level categories (e.g. /b/, /g/) |
+| Threads | `Thread` | Discussions within a board, with a title |
+| Posts   | `Post`   | Messages within a thread |
+
+## Routes
+
+| Route | Purpose |
+|-------|---------|
+| `/boards` | List boards |
+| `/boards/:id` | View a board's threads |
+| `/threads/:id` | View a thread's posts |
+| `/posts` | List posts |
+
+## QA
+
+```bash
+mix precommit # compile --warnings-as-errors, credo, sobelow, tests with coverage
+```
+
+## Production
+
+Environment variables: `DATABASE_URL`, `SECRET_KEY_BASE`, `PHX_HOST`, `PORT`, `POOL_SIZE`, `DNS_CLUSTER_QUERY`.
+
+Build and deploy with `mix release` and the Fly.io CLI.
