@@ -1,5 +1,5 @@
 defmodule KomiChanWeb.PageControllerTest do
-  use KomiChanWeb.ConnCase
+  use KomiChanWeb.ConnCase, async: true
 
   test "GET / redirects to boards", %{conn: conn} do
     conn = get(conn, ~p"/")

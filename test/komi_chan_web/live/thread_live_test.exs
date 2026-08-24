@@ -1,5 +1,5 @@
 defmodule KomiChanWeb.ThreadLiveTest do
-  use KomiChanWeb.ConnCase
+  use KomiChanWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import KomiChan.ThreadsFixtures
@@ -18,10 +18,25 @@ defmodule KomiChanWeb.ThreadLiveTest do
   describe "Index" do
     setup [:board_fixture_for_threads, :create_thread]
 
-    test "lists all threads", %{conn: conn} do
-      {:ok, _index_live, html} = live(conn, ~p"/threads")
+    test "lists all threads", %{conn: conn, thread: thread} do
+      {:ok, index_live, html} = live(conn, ~p"/threads")
 
       assert html =~ "Listing Threads"
+      assert has_element?(index_live, "#threads-#{thread.id}", thread.title)
+    end
+
+    test "shows the thread's board name", %{conn: conn, board: board} do
+      {:ok, thread} =
+        KomiChan.Threads.create_thread(%{
+          title: "thread on board",
+          sticky: false,
+          board_id: board.id
+        })
+
+      {:ok, index_live, _html} = live(conn, ~p"/threads")
+
+      assert has_element?(index_live, "#threads-#{thread.id}", "thread on board")
+      assert has_element?(index_live, "#threads-#{thread.id}", board.name)
     end
 
     test "saves new thread", %{conn: conn, board: board} do
@@ -34,6 +49,10 @@ defmodule KomiChanWeb.ThreadLiveTest do
                |> follow_redirect(conn, ~p"/threads/new")
 
       assert render(form_live) =~ "New Thread"
+
+      assert form_live
+             |> form("#thread-form", thread: %{title: nil})
+             |> render_change() =~ "can&#39;t be blank"
 
       assert {:ok, index_live, _html} =
                form_live
@@ -80,9 +99,29 @@ defmodule KomiChanWeb.ThreadLiveTest do
     setup [:board_fixture_for_threads, :create_thread]
 
     test "displays thread", %{conn: conn, thread: thread} do
-      {:ok, _show_live, html} = live(conn, ~p"/threads/#{thread}")
+      {:ok, show_live, html} = live(conn, ~p"/threads/#{thread}")
 
       assert html =~ "Show Thread"
+      assert has_element?(show_live, "main", thread.title)
+    end
+
+    test "redirects when thread does not exist", %{conn: conn} do
+      assert {:error, {:live_redirect, %{to: "/threads"}}} = live(conn, ~p"/threads/0")
+    end
+
+    test "lists the thread's posts", %{conn: conn, thread: thread} do
+      {:ok, _post} =
+        KomiChan.Posts.create_post(%{
+          name: "poster",
+          subject: "",
+          text: "post body here",
+          thread_id: thread.id
+        })
+
+      {:ok, show_live, _html} = live(conn, ~p"/threads/#{thread}")
+
+      assert has_element?(show_live, "#thread-posts", "post body here")
+      assert has_element?(show_live, "#thread-posts", "(no subject)")
     end
 
     test "updates thread and returns to show", %{conn: conn, thread: thread} do

@@ -1,5 +1,5 @@
 defmodule KomiChanWeb.PostLiveTest do
-  use KomiChanWeb.ConnCase
+  use KomiChanWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import KomiChan.PostsFixtures
@@ -22,10 +22,26 @@ defmodule KomiChanWeb.PostLiveTest do
     setup [:thread_fixture_for_posts, :create_post]
 
     test "lists all posts", %{conn: conn, post: post} do
-      {:ok, _index_live, html} = live(conn, ~p"/posts")
+      {:ok, index_live, html} = live(conn, ~p"/posts")
 
       assert html =~ "Listing Posts"
-      assert html =~ post.name
+      assert has_element?(index_live, "#posts-#{post.id}", post.name)
+    end
+
+    test "shows the post's thread and subject fallback", %{conn: conn, thread: thread} do
+      {:ok, post} =
+        KomiChan.Posts.create_post(%{
+          name: "poster",
+          subject: "",
+          text: "threaded post",
+          thread_id: thread.id
+        })
+
+      {:ok, index_live, _html} = live(conn, ~p"/posts")
+
+      assert has_element?(index_live, "#posts-#{post.id}", "threaded post")
+      assert has_element?(index_live, "#posts-#{post.id}", "test thread")
+      assert has_element?(index_live, "#posts-#{post.id}", "(no subject)")
     end
 
     test "saves new post", %{conn: conn, thread: thread} do
@@ -58,7 +74,7 @@ defmodule KomiChanWeb.PostLiveTest do
 
       html = render(index_live)
       assert html =~ "Post created successfully"
-      assert html =~ "some name"
+      assert has_element?(index_live, "#posts", "some name")
     end
 
     test "updates post in listing", %{conn: conn, post: post} do
@@ -87,7 +103,7 @@ defmodule KomiChanWeb.PostLiveTest do
 
       html = render(index_live)
       assert html =~ "Post updated successfully"
-      assert html =~ "some updated name"
+      assert has_element?(index_live, "#posts-#{post.id}", "some updated name")
     end
 
     test "deletes post in listing", %{conn: conn, post: post} do
@@ -102,10 +118,28 @@ defmodule KomiChanWeb.PostLiveTest do
     setup [:thread_fixture_for_posts, :create_post]
 
     test "displays post", %{conn: conn, post: post} do
-      {:ok, _show_live, html} = live(conn, ~p"/posts/#{post}")
+      {:ok, show_live, html} = live(conn, ~p"/posts/#{post}")
 
       assert html =~ "Show Post"
-      assert html =~ post.name
+      assert has_element?(show_live, "main", post.name)
+    end
+
+    test "redirects when post does not exist", %{conn: conn} do
+      assert {:error, {:live_redirect, %{to: "/posts"}}} = live(conn, ~p"/posts/0")
+    end
+
+    test "shows subject fallback when empty", %{conn: conn, thread: thread} do
+      {:ok, post} =
+        KomiChan.Posts.create_post(%{
+          name: "poster",
+          subject: "",
+          text: "no subject here",
+          thread_id: thread.id
+        })
+
+      {:ok, show_live, _html} = live(conn, ~p"/posts/#{post}")
+
+      assert has_element?(show_live, "main", "(no subject)")
     end
 
     test "updates post and returns to show", %{conn: conn, post: post} do
@@ -134,7 +168,7 @@ defmodule KomiChanWeb.PostLiveTest do
 
       html = render(show_live)
       assert html =~ "Post updated successfully"
-      assert html =~ "some updated name"
+      assert has_element?(show_live, "main", "some updated name")
     end
   end
 end

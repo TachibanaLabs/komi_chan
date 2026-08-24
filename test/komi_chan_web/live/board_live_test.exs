@@ -1,5 +1,5 @@
 defmodule KomiChanWeb.BoardLiveTest do
-  use KomiChanWeb.ConnCase
+  use KomiChanWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import KomiChan.BoardsFixtures
@@ -17,10 +17,10 @@ defmodule KomiChanWeb.BoardLiveTest do
     setup [:create_board]
 
     test "lists all boards", %{conn: conn, board: board} do
-      {:ok, _index_live, html} = live(conn, ~p"/boards")
+      {:ok, index_live, html} = live(conn, ~p"/boards")
 
       assert html =~ "Listing Boards"
-      assert html =~ board.name
+      assert has_element?(index_live, "#boards-#{board.id}", board.name)
     end
 
     test "saves new board", %{conn: conn} do
@@ -46,7 +46,7 @@ defmodule KomiChanWeb.BoardLiveTest do
 
       html = render(index_live)
       assert html =~ "Board created successfully"
-      assert html =~ "some name"
+      assert has_element?(index_live, "#boards", "some unique name")
     end
 
     test "updates board in listing", %{conn: conn, board: board} do
@@ -72,7 +72,7 @@ defmodule KomiChanWeb.BoardLiveTest do
 
       html = render(index_live)
       assert html =~ "Board updated successfully"
-      assert html =~ "some updated name"
+      assert has_element?(index_live, "#boards-#{board.id}", "some updated name")
     end
 
     test "deletes board in listing", %{conn: conn, board: board} do
@@ -81,16 +81,42 @@ defmodule KomiChanWeb.BoardLiveTest do
       assert index_live |> element("#boards-#{board.id} a", "Delete") |> render_click()
       refute has_element?(index_live, "#boards-#{board.id}")
     end
+
+    test "deleting a missing board shows an error flash", %{conn: conn, board: board} do
+      {:ok, index_live, _html} = live(conn, ~p"/boards")
+
+      KomiChan.Boards.delete_board(board)
+
+      assert index_live |> element("#boards-#{board.id} a", "Delete") |> render_click()
+      assert render(index_live) =~ "Board not found"
+    end
   end
 
   describe "Show" do
     setup [:create_board]
 
     test "displays board", %{conn: conn, board: board} do
-      {:ok, _show_live, html} = live(conn, ~p"/boards/#{board}")
+      {:ok, show_live, html} = live(conn, ~p"/boards/#{board}")
 
       assert html =~ "Show Board"
-      assert html =~ board.name
+      assert has_element?(show_live, "main", board.name)
+    end
+
+    test "redirects when board does not exist", %{conn: conn} do
+      assert {:error, {:live_redirect, %{to: "/boards"}}} = live(conn, ~p"/boards/0")
+    end
+
+    test "lists the board's threads", %{conn: conn, board: board} do
+      {:ok, _thread} =
+        KomiChan.Threads.create_thread(%{
+          title: "board thread title",
+          sticky: false,
+          board_id: board.id
+        })
+
+      {:ok, show_live, _html} = live(conn, ~p"/boards/#{board}")
+
+      assert has_element?(show_live, "#board-threads", "board thread title")
     end
 
     test "updates board and returns to show", %{conn: conn, board: board} do
@@ -116,7 +142,7 @@ defmodule KomiChanWeb.BoardLiveTest do
 
       html = render(show_live)
       assert html =~ "Board updated successfully"
-      assert html =~ "some updated name"
+      assert has_element?(show_live, "main", "some updated name")
     end
   end
 end
