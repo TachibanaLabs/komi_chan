@@ -51,10 +51,16 @@ defmodule KomiChanWeb.BoardLive.Index do
 
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
-    board = Boards.get_board!(id)
-    {:ok, _} = Boards.delete_board(board)
+    case Boards.get_board(id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Board not found")}
 
-    {:noreply, stream_delete(socket, :boards, board)}
+      board ->
+        case Boards.delete_board(board) do
+          {:ok, _} -> {:noreply, stream_delete(socket, :boards, board)}
+          {:error, _} -> {:noreply, put_flash(socket, :error, "Could not delete board")}
+        end
+    end
   end
 
   defp list_boards do

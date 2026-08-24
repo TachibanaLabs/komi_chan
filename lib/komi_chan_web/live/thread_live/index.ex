@@ -22,6 +22,7 @@ defmodule KomiChanWeb.ThreadLive.Index do
         row_click={fn {_id, thread} -> JS.navigate(~p"/threads/#{thread}") end}
       >
         <:col :let={{_id, thread}} label="Title">{thread.title}</:col>
+        <:col :let={{_id, thread}} label="Board">{thread.board.name}</:col>
         <:col :let={{_id, thread}} label="Sticky">{thread.sticky}</:col>
         <:action :let={{_id, thread}}>
           <div class="sr-only">
@@ -52,10 +53,16 @@ defmodule KomiChanWeb.ThreadLive.Index do
 
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
-    thread = Threads.get_thread!(id)
-    {:ok, _} = Threads.delete_thread(thread)
+    case Threads.get_thread(id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Thread not found")}
 
-    {:noreply, stream_delete(socket, :threads, thread)}
+      thread ->
+        case Threads.delete_thread(thread) do
+          {:ok, _} -> {:noreply, stream_delete(socket, :threads, thread)}
+          {:error, _} -> {:noreply, put_flash(socket, :error, "Could not delete thread")}
+        end
+    end
   end
 
   defp list_threads do

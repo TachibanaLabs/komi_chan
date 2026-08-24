@@ -7,18 +7,51 @@ defmodule KomiChan.Threads do
 
   alias KomiChan.Threads.Thread
 
+  import Ecto.Query
+
+  @default_limit 100
+
   @doc """
-  Returns the list of threads.
+  Returns the list of threads, ordered by sticky (desc) then recency (desc).
+
+  Optionally filters to a single board.
 
   ## Examples
 
       iex> list_threads()
       [%Thread{}, ...]
 
+      iex> list_threads(board.id)
+      [%Thread{}, ...]
+
   """
-  def list_threads do
-    Repo.all(Thread)
+  def list_threads(board_id \\ nil, opts \\ []) do
+    Thread
+    |> maybe_filter_by_board(board_id)
+    |> order_by([t], desc: t.sticky, desc: t.inserted_at)
+    |> preload(:board)
+    |> limit(^Keyword.get(opts, :limit, @default_limit))
+    |> Repo.all()
   end
+
+  defp maybe_filter_by_board(query, nil), do: query
+  defp maybe_filter_by_board(query, board_id), do: where(query, [t], t.board_id == ^board_id)
+
+  @doc """
+  Gets a single thread.
+
+  Returns `nil` if the Thread does not exist.
+
+  ## Examples
+
+      iex> get_thread(123)
+      %Thread{}
+
+      iex> get_thread(456)
+      nil
+
+  """
+  def get_thread(id), do: Repo.get(Thread, id)
 
   @doc """
   Gets a single thread.

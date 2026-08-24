@@ -7,8 +7,12 @@ defmodule KomiChan.Boards do
 
   alias KomiChan.Boards.Board
 
+  import Ecto.Query
+
+  @default_limit 100
+
   @doc """
-  Returns the list of boards.
+  Returns the list of boards, ordered by name.
 
   ## Examples
 
@@ -16,9 +20,28 @@ defmodule KomiChan.Boards do
       [%Board{}, ...]
 
   """
-  def list_boards do
-    Repo.all(Board)
+  def list_boards(opts \\ []) do
+    Board
+    |> order_by([b], asc: b.name)
+    |> limit(^Keyword.get(opts, :limit, @default_limit))
+    |> Repo.all()
   end
+
+  @doc """
+  Gets a single board.
+
+  Returns `nil` if the Board does not exist.
+
+  ## Examples
+
+      iex> get_board(123)
+      %Board{}
+
+      iex> get_board(456)
+      nil
+
+  """
+  def get_board(id), do: Repo.get(Board, id)
 
   @doc """
   Gets a single board.

@@ -10,11 +10,18 @@ const setTheme = (theme) => {
 
 const Theme = {
   mounted() {
-    window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
-
-    window.addEventListener("storage", (e) => {
-      if (e.key === "phx:theme") setTheme(e.newValue || "system");
-    });
+    window.addEventListener("phx:set-theme", this.onSetTheme);
+    window.addEventListener("storage", this.onStorage);
+  },
+  destroyed() {
+    window.removeEventListener("phx:set-theme", this.onSetTheme);
+    window.removeEventListener("storage", this.onStorage);
+  },
+  onSetTheme(e) {
+    setTheme(e.target.dataset.phxTheme);
+  },
+  onStorage(e) {
+    if (e.key === "phx:theme") setTheme(e.newValue || "system");
   },
 };
 

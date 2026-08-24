@@ -22,8 +22,11 @@ defmodule KomiChanWeb.PostLive.Index do
         row_click={fn {_id, post} -> JS.navigate(~p"/posts/#{post}") end}
       >
         <:col :let={{_id, post}} label="Name">{post.name}</:col>
-        <:col :let={{_id, post}} label="Subject">{post.subject}</:col>
-        <:col :let={{_id, post}} label="Text">{post.text}</:col>
+        <:col :let={{_id, post}} label="Subject">{subject_display(post.subject)}</:col>
+        <:col :let={{_id, post}} label="Thread">{post.thread.title}</:col>
+        <:col :let={{_id, post}} label="Text">
+          <span class="line-clamp-2">{post.text}</span>
+        </:col>
         <:action :let={{_id, post}}>
           <div class="sr-only">
             <.link navigate={~p"/posts/#{post}"}>Show</.link>
@@ -53,11 +56,20 @@ defmodule KomiChanWeb.PostLive.Index do
 
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
-    post = Posts.get_post!(id)
-    {:ok, _} = Posts.delete_post(post)
+    case Posts.get_post(id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Post not found")}
 
-    {:noreply, stream_delete(socket, :posts, post)}
+      post ->
+        case Posts.delete_post(post) do
+          {:ok, _} -> {:noreply, stream_delete(socket, :posts, post)}
+          {:error, _} -> {:noreply, put_flash(socket, :error, "Could not delete post")}
+        end
+    end
   end
+
+  defp subject_display(subject) when subject in [nil, ""], do: "(no subject)"
+  defp subject_display(subject), do: subject
 
   defp list_posts do
     Posts.list_posts()

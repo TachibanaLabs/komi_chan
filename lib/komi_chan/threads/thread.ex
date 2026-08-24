@@ -17,5 +17,6 @@ defmodule KomiChan.Threads.Thread do
     |> cast(attrs, [:title, :sticky, :board_id])
     |> validate_required([:title, :sticky, :board_id])
     |> validate_length(:title, max: 200)
+    |> assoc_constraint(:board)
   end
 end

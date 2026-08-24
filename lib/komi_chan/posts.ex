@@ -7,18 +7,51 @@ defmodule KomiChan.Posts do
 
   alias KomiChan.Posts.Post
 
+  import Ecto.Query
+
+  @default_limit 100
+
   @doc """
-  Returns the list of posts.
+  Returns the list of posts, ordered by recency (asc).
+
+  Optionally filters to a single thread.
 
   ## Examples
 
       iex> list_posts()
       [%Post{}, ...]
 
+      iex> list_posts(thread.id)
+      [%Post{}, ...]
+
   """
-  def list_posts do
-    Repo.all(Post)
+  def list_posts(thread_id \\ nil, opts \\ []) do
+    Post
+    |> maybe_filter_by_thread(thread_id)
+    |> order_by([p], asc: p.inserted_at)
+    |> preload(:thread)
+    |> limit(^Keyword.get(opts, :limit, @default_limit))
+    |> Repo.all()
   end
+
+  defp maybe_filter_by_thread(query, nil), do: query
+  defp maybe_filter_by_thread(query, thread_id), do: where(query, [p], p.thread_id == ^thread_id)
+
+  @doc """
+  Gets a single post.
+
+  Returns `nil` if the Post does not exist.
+
+  ## Examples
+
+      iex> get_post(123)
+      %Post{}
+
+      iex> get_post(456)
+      nil
+
+  """
+  def get_post(id), do: Repo.get(Post, id)
 
   @doc """
   Gets a single post.

@@ -22,7 +22,7 @@ defmodule KomiChanWeb.PostLive.Show do
 
       <.list>
         <:item title="Name">{@post.name}</:item>
-        <:item title="Subject">{@post.subject}</:item>
+        <:item title="Subject">{subject_display(@post.subject)}</:item>
         <:item title="Text">{@post.text}</:item>
       </.list>
     </Layouts.app>
@@ -31,9 +31,18 @@ defmodule KomiChanWeb.PostLive.Show do
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    {:ok,
-     socket
-     |> assign(:page_title, "Show Post")
-     |> assign(:post, Posts.get_post!(id))}
+    case Posts.get_post(id) do
+      nil ->
+        {:ok, socket |> put_flash(:error, "Post not found") |> push_navigate(to: ~p"/posts")}
+
+      post ->
+        {:ok,
+         socket
+         |> assign(:page_title, "Show Post")
+         |> assign(:post, post)}
+    end
   end
+
+  defp subject_display(subject) when subject in [nil, ""], do: "(no subject)"
+  defp subject_display(subject), do: subject
 end
